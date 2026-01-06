@@ -1,0 +1,173 @@
+import tkinter as tk
+from tkinter import messagebox
+import random
+
+class QuizApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Brain Zap")
+        self.root.geometry("600x500")
+        self.root.configure(bg="#1a1a1a")
+
+        self.questions = [
+            {
+                "question": "Which planet is known as the Red Planet?",
+                "options": ["Earth", "Mars", "Jupiter", "Saturn"],
+                "answer": "Mars"
+            },
+            {
+                "question": "What is the largest ocean on Earth?",
+                "options": ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+                "answer": "Pacific Ocean"
+            },
+            {
+                "question": "Who wrote 'Romeo and Juliet'?",
+                "options": ["Charles Dickens", "William Shakespeare", "Mark Twain", "Jane Austen"],
+                "answer": "William Shakespeare"
+            },
+            {
+                "question": "What is the capital of France?",
+                "options": ["Berlin", "Madrid", "Paris", "Rome"],
+                "answer": "Paris"
+            },
+            {
+                "question": "What is the chemical symbol for Gold?",
+                "options": ["Ag", "Au", "Fe", "Cu"],
+                "answer": "Au"
+            }
+        ]
+
+        self.current_question_index = 0
+        self.score = 0
+
+        self.setup_ui()
+        self.load_question()
+
+    def setup_ui(self):
+        # Header
+        self.header_label = tk.Label(
+            self.root, text="🚀 Knowledge Quest", font=("Inter", 24, "bold"),
+            bg="#1a1a1a", fg="#ffffff", pady=20
+        )
+        self.header_label.pack()
+
+        # Question Container
+        self.question_container = tk.Frame(self.root, bg="#2d2d2d", padx=20, pady=20, bd=0)
+        self.question_container.pack(pady=20, fill="x", padx=40)
+
+        self.question_label = tk.Label(
+            self.question_container, text="", font=("Inter", 14),
+            bg="#2d2d2d", fg="#e0e0e0", wraplength=480, justify="center"
+        )
+        self.question_label.pack()
+
+        # Options Container
+        self.options_frame = tk.Frame(self.root, bg="#1a1a1a")
+        self.options_frame.pack(pady=10)
+
+        self.option_buttons = []
+        for i in range(4):
+            btn = tk.Button(
+                self.options_frame, text="", font=("Inter", 12),
+                width=30, height=2, bg="#3d3d3d", fg="#ffffff",
+                activebackground="#4a90e2", activeforeground="#ffffff",
+                bd=0, cursor="hand2", command=lambda i=i: self.check_answer(i)
+            )
+            btn.pack(pady=5)
+            # Hover effects
+            btn.bind("<Enter>", lambda e, b=btn: b.configure(bg="#4a4a4a"))
+            btn.bind("<Leave>", lambda e, b=btn: b.configure(bg="#3d3d3d"))
+            self.option_buttons.append(btn)
+
+        # Footer / Progress
+        self.progress_label = tk.Label(
+            self.root, text="", font=("Inter", 10),
+            bg="#1a1a1a", fg="#888888", pady=20
+        )
+        self.progress_label.pack(side="bottom")
+
+    def load_question(self):
+        if self.current_question_index < len(self.questions):
+            q_data = self.questions[self.current_question_index]
+            self.question_label.config(text=q_data["question"])
+            
+            # Shuffle options for variety
+            options = q_data["options"].copy()
+            random.shuffle(options)
+            self.current_options = options
+
+            for i, btn in enumerate(self.option_buttons):
+                btn.config(text=options[i], state="normal", bg="#3d3d3d")
+
+            self.progress_label.config(
+                text=f"Question {self.current_question_index + 1} of {len(self.questions)}"
+            )
+        else:
+            self.show_results()
+
+    def check_answer(self, option_index):
+        selected_answer = self.current_options[option_index]
+        correct_answer = self.questions[self.current_question_index]["answer"]
+
+        if selected_answer == correct_answer:
+            self.score += 1
+            self.option_buttons[option_index].config(bg="#2ecc71") # Green
+        else:
+            self.option_buttons[option_index].config(bg="#e74c3c") # Red
+            # Highlight the correct one
+            for i, opt in enumerate(self.current_options):
+                if opt == correct_answer:
+                    self.option_buttons[i].config(bg="#2ecc71")
+
+        # Disable buttons temporarily
+        for btn in self.option_buttons:
+            btn.config(state="disabled")
+
+        self.root.after(1000, self.next_question)
+
+    def next_question(self):
+        self.current_question_index += 1
+        self.load_question()
+
+    def show_results(self):
+        self.question_container.destroy()
+        self.options_frame.destroy()
+        self.progress_label.destroy()
+
+        result_text = f"Quiz Completed!\n\nYour Score: {self.score} / {len(self.questions)}"
+        
+        # Performance message
+        if self.score == len(self.questions):
+            msg = "🏆 Perfect Score! You're a Genius!"
+        elif self.score >= len(self.questions) // 2:
+            msg = "👏 Well Done! Good Effort!"
+        else:
+            msg = "📚 Keep Learning! Better Luck Next Time!"
+
+        result_label = tk.Label(
+            self.root, text=f"{result_text}\n\n{msg}",
+            font=("Inter", 16, "bold"), bg="#1a1a1a", fg="#ffffff", pady=50
+        )
+        result_label.pack()
+
+        retry_btn = tk.Button(
+            self.root, text="Try Again", font=("Inter", 12, "bold"),
+            bg="#4a90e2", fg="#ffffff", padx=20, pady=10, bd=0,
+            cursor="hand2", command=self.restart_quiz
+        )
+        retry_btn.pack(pady=20)
+
+    def restart_quiz(self):
+        # Refresh the entire window content
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        
+        self.current_question_index = 0
+        self.score = 0
+        self.setup_ui()
+        self.load_question()
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = QuizApp(root)
+    root.mainloop()
